@@ -16,8 +16,8 @@ def extract_links(text: str) -> list[str]:
     return LINK_RE.findall(text)
 
 
-def check_url(url: str, timeout: float = 8.0) -> tuple[int, str]:
-    request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "md-link-check/0.1"})
+def check_url(url: str, timeout: float = 8.0, user_agent: str = "md-link-check/0.1") -> tuple[int, str]:
+    request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": user_agent})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return response.status, "ok"
@@ -27,14 +27,14 @@ def check_url(url: str, timeout: float = 8.0) -> tuple[int, str]:
         return 0, str(exc.reason)
 
 
-def scan(paths: list[Path], skip_local: bool = False, timeout: float = 8.0) -> int:
+def scan(paths: list[Path], skip_local: bool = False, timeout: float = 8.0, user_agent: str = "md-link-check/0.1") -> int:
     broken = 0
     for path in paths:
         text = path.read_text(encoding="utf-8", errors="replace")
         for url in extract_links(text):
             if skip_local and ("localhost" in url or "127.0.0.1" in url):
                 continue
-            status, reason = check_url(url, timeout)
+            status, reason = check_url(url, timeout, user_agent)
             if status >= 400 or status == 0:
                 broken += 1
                 print(f"BROKEN {path}: {url} -> {status} {reason}", file=sys.stderr)
@@ -46,8 +46,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("paths", nargs="+", type=Path, help="Markdown files to scan")
     parser.add_argument("--skip-local", action="store_true", help="skip localhost and 127.0.0.1 links")
     parser.add_argument("--timeout", type=float, default=8.0, help="per-request timeout in seconds")
+    parser.add_argument("--user-agent", default="md-link-check/0.1", help="User-Agent header for requests")
     args = parser.parse_args(argv)
-    return 1 if scan(args.paths, args.skip_local, args.timeout) else 0
+    return 1 if scan(args.paths, args.skip_local, args.timeout, args.user_agent) else 0
 
 
 if __name__ == "__main__":
