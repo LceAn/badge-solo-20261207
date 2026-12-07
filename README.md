@@ -6,12 +6,14 @@
 
 ```bash
 python md_link_check.py README.md
+python md_link_check.py --skip-local README.md
 ```
 
 ## 参数
 
 | 参数 | 说明 | 默认值 |
 | --- | --- | --- |
+| `--skip-local` | 跳过 localhost / 127.0.0.1 链接 | 关闭 |
 | `--timeout` | 单个请求的超时秒数 | `8.0` |
 
 退出码：全部链接正常返回 `0`，发现失效链接返回 `1`。
