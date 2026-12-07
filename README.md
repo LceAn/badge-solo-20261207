@@ -18,6 +18,13 @@ python md_link_check.py --skip-local README.md
 
 退出码：全部链接正常返回 `0`，发现失效链接返回 `1`。
 
+## CI 示例
+
+```yaml
+- name: Check links
+  run: python md_link_check.py --skip-local README.md
+```
+
 ## 测试
 
 ```bash
