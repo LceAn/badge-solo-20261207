@@ -7,6 +7,7 @@
 ```bash
 python md_link_check.py README.md
 python md_link_check.py --skip-local README.md
+cat README.md | python md_link_check.py -
 ```
 
 ## 参数
@@ -24,6 +25,7 @@ python md_link_check.py --skip-local README.md
 ```yaml
 - name: Check links
   run: python md_link_check.py --skip-local README.md
+cat README.md | python md_link_check.py -
 ```
 
 ## 测试

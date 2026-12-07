@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -29,8 +30,9 @@ def check_url(url: str, timeout: float = 8.0, user_agent: str = "md-link-check/0
 
 def scan(paths: list[Path], skip_local: bool = False, timeout: float = 8.0, user_agent: str = "md-link-check/0.1") -> int:
     broken = 0
-    for path in paths:
-        text = path.read_text(encoding="utf-8", errors="replace")
+    for item in paths:
+        text = sys.stdin.read() if str(item) == "-" else item.read_text(encoding="utf-8", errors="replace")
+        path = item
         for url in extract_links(text):
             if skip_local and ("localhost" in url or "127.0.0.1" in url):
                 continue
@@ -43,7 +45,7 @@ def scan(paths: list[Path], skip_local: bool = False, timeout: float = 8.0, user
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check HTTP(S) links in Markdown files")
-    parser.add_argument("paths", nargs="+", type=Path, help="Markdown files to scan")
+    parser.add_argument("paths", nargs="+", type=Path, help="Markdown files to scan; use - for stdin")
     parser.add_argument("--skip-local", action="store_true", help="skip localhost and 127.0.0.1 links")
     parser.add_argument("--timeout", type=float, default=8.0, help="per-request timeout in seconds")
     parser.add_argument("--user-agent", default="md-link-check/0.1", help="User-Agent header for requests")
