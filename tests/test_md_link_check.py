@@ -13,6 +13,10 @@ class LinkExtractionTest(unittest.TestCase):
     def test_ignores_plain_urls(self):
         self.assertEqual(extract_links("https://example.com"), [])
 
+    def test_strips_trailing_punctuation(self):
+        self.assertEqual(extract_links("[a](https://e.com/p)."), ["https://e.com/p"])
+        self.assertEqual(extract_links("[b](https://e.com/q)，"), ["https://e.com/q"])
+
     def test_duplicate_links_are_deduplicated(self):
         text = "[a](https://example.com) [b](https://example.com)"
         self.assertEqual(len(set(extract_links(text))), 1)

@@ -12,9 +12,11 @@ from pathlib import Path
 
 LINK_RE = re.compile(r"\[[^\]]*\]\((https?://[^)\s]+)\)")
 
+TRAILING_PUNCTUATION = ".,;:!?。，；：！？、"
+
 
 def extract_links(text: str) -> list[str]:
-    return LINK_RE.findall(text)
+    return [url.rstrip(TRAILING_PUNCTUATION) for url in LINK_RE.findall(text)]
 
 
 def _request(url: str, method: str, timeout: float, user_agent: str):
