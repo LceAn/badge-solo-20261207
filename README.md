@@ -1,8 +1,18 @@
 # md-link-check
 
-只用 Python 标准库扫描 Markdown 文件里的 HTTP(S) 链接，报告失效链接。
+[![test](https://github.com/LceAn/md-link-check/actions/workflows/test.yml/badge.svg)](https://github.com/LceAn/md-link-check/actions/workflows/test.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-## 用法
+只用 Python 标准库扫描 Markdown 文件里的 HTTP(S) 链接，报告失效链接。零依赖，方便直接丢进 CI。
+
+## 安装
+
+```bash
+pip install md-link-check
+```
+
+也可以直接用源码，不需要安装依赖：
 
 ```bash
 python md_link_check.py README.md
@@ -34,3 +44,15 @@ cat README.md | python md_link_check.py -
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+## 开发
+
+```bash
+make test
+```
+
+见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 许可证
+
+[MIT](LICENSE)
