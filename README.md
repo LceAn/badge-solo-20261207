@@ -15,6 +15,7 @@ python md_link_check.py --skip-local README.md
 | --- | --- | --- |
 | `--skip-local` | 跳过 localhost / 127.0.0.1 链接 | 关闭 |
 | `--timeout` | 单个请求的超时秒数 | `8.0` |
+| `--user-agent` | 请求使用的 User-Agent | `md-link-check/0.1` |
 
 退出码：全部链接正常返回 `0`，发现失效链接返回 `1`。
 
