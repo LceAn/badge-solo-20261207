@@ -33,7 +33,11 @@ def scan(paths: list[Path], skip_local: bool = False, timeout: float = 8.0, user
     for item in paths:
         text = sys.stdin.read() if str(item) == "-" else item.read_text(encoding="utf-8", errors="replace")
         path = item
+        seen: set[str] = set()
         for url in extract_links(text):
+            if url in seen:
+                continue
+            seen.add(url)
             if skip_local and ("localhost" in url or "127.0.0.1" in url):
                 continue
             status, reason = check_url(url, timeout, user_agent)
