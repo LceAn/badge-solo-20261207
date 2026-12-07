@@ -22,6 +22,24 @@ class CheckUrlTest(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertTrue(reason)
 
+    def test_head_405_falls_back_to_get(self):
+        from unittest.mock import patch
+        import urllib.error
+
+        calls = []
+
+        def fake_request(url, method, timeout, user_agent):
+            calls.append(method)
+            if method == "HEAD":
+                raise urllib.error.HTTPError(url, 405, "Method Not Allowed", {}, None)
+            return 200
+
+        with patch("md_link_check._request", side_effect=fake_request):
+            status, reason = check_url("https://example.com")
+        self.assertEqual(status, 200)
+        self.assertEqual(calls, ["HEAD", "GET"])
+        self.assertIn("GET", reason)
+
 
 if __name__ == "__main__":
     unittest.main()

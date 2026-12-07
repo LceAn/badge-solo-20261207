@@ -18,6 +18,8 @@ cat README.md | python md_link_check.py -
 | `--timeout` | 单个请求的超时秒数 | `8.0` |
 | `--user-agent` | 请求使用的 User-Agent | `md-link-check/0.1` |
 
+部分站点拒绝 `HEAD` 请求（返回 405/501），工具会自动回退到 `GET` 再判断。
+
 退出码：全部链接正常返回 `0`，发现失效链接返回 `1`。
 
 ## CI 示例
@@ -25,7 +27,6 @@ cat README.md | python md_link_check.py -
 ```yaml
 - name: Check links
   run: python md_link_check.py --skip-local README.md
-cat README.md | python md_link_check.py -
 ```
 
 ## 测试

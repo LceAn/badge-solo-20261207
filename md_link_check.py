@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -17,13 +16,27 @@ def extract_links(text: str) -> list[str]:
     return LINK_RE.findall(text)
 
 
+def _request(url: str, method: str, timeout: float, user_agent: str):
+    request = urllib.request.Request(url, method=method, headers={"User-Agent": user_agent})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.status
+
+
 def check_url(url: str, timeout: float = 8.0, user_agent: str = "md-link-check/0.1") -> tuple[int, str]:
-    request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": user_agent})
+    """Return (status, note). Falls back to GET when a server rejects HEAD."""
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return response.status, "ok"
+        status = _request(url, "HEAD", timeout, user_agent)
+        return status, "ok"
     except urllib.error.HTTPError as exc:
-        return exc.code, str(exc.reason)
+        if exc.code not in (405, 501):
+            return exc.code, str(exc.reason)
+        try:
+            status = _request(url, "GET", timeout, user_agent)
+            return status, "HEAD rejected; checked with GET"
+        except urllib.error.HTTPError as get_exc:
+            return get_exc.code, str(get_exc.reason)
+        except urllib.error.URLError as get_exc:
+            return 0, str(get_exc.reason)
     except urllib.error.URLError as exc:
         return 0, str(exc.reason)
 
