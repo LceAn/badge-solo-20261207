@@ -11,6 +11,10 @@ class LinkExtractionTest(unittest.TestCase):
     def test_ignores_plain_urls(self):
         self.assertEqual(extract_links("https://example.com"), [])
 
+    def test_duplicate_links_are_deduplicated(self):
+        text = "[a](https://example.com) [b](https://example.com)"
+        self.assertEqual(len(set(extract_links(text))), 1)
+
 
 class CheckUrlTest(unittest.TestCase):
     def test_connection_error_returns_zero(self):
