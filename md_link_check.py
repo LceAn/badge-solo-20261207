@@ -7,6 +7,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 LINK_RE = re.compile(r"\[[^\]]*\]\((https?://[^)\s]+)\)")
@@ -41,22 +42,47 @@ def check_url(url: str, timeout: float = 8.0, user_agent: str = "md-link-check/0
         return 0, str(exc.reason)
 
 
-def scan(paths: list[Path], skip_local: bool = False, timeout: float = 8.0, user_agent: str = "md-link-check/0.1") -> int:
-    broken = 0
+def collect_links(paths: list[Path], skip_local: bool = False) -> dict[str, list[str]]:
+    """Map each URL to the files it appears in, deduplicated globally."""
+    locations: dict[str, list[str]] = {}
     for item in paths:
         text = sys.stdin.read() if str(item) == "-" else item.read_text(encoding="utf-8", errors="replace")
-        path = item
-        seen: set[str] = set()
         for url in extract_links(text):
-            if url in seen:
-                continue
-            seen.add(url)
             if skip_local and ("localhost" in url or "127.0.0.1" in url):
                 continue
+            if str(item) not in locations.setdefault(url, []):
+                locations[url].append(str(item))
+    return locations
+
+
+def scan(paths: list[Path], skip_local: bool = False, timeout: float = 8.0,
+         user_agent: str = "md-link-check/0.1", workers: int = 1) -> int:
+    locations = collect_links(paths, skip_local)
+    broken = 0
+
+    def report(url: str, status: int, reason: str) -> None:
+        for origin in locations[url]:
+            print(f"BROKEN {origin}: {url} -> {status} {reason}", file=sys.stderr)
+
+    if workers <= 1:
+        for url in locations:
             status, reason = check_url(url, timeout, user_agent)
             if status >= 400 or status == 0:
                 broken += 1
-                print(f"BROKEN {path}: {url} -> {status} {reason}", file=sys.stderr)
+                report(url, status, reason)
+        return broken
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {
+            pool.submit(check_url, url, timeout, user_agent): url
+            for url in locations
+        }
+        for future in as_completed(futures):
+            url = futures[future]
+            status, reason = future.result()
+            if status >= 400 or status == 0:
+                broken += 1
+                report(url, status, reason)
     return broken
 
 
@@ -66,8 +92,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-local", action="store_true", help="skip localhost and 127.0.0.1 links")
     parser.add_argument("--timeout", type=float, default=8.0, help="per-request timeout in seconds")
     parser.add_argument("--user-agent", default="md-link-check/0.1", help="User-Agent header for requests")
+    parser.add_argument("--workers", type=int, default=1, help="parallel requests; 1 keeps serial behaviour")
     args = parser.parse_args(argv)
-    return 1 if scan(args.paths, args.skip_local, args.timeout, args.user_agent) else 0
+    if args.workers < 1:
+        parser.error("--workers must be at least 1")
+    return 1 if scan(args.paths, args.skip_local, args.timeout, args.user_agent, args.workers) else 0
 
 
 if __name__ == "__main__":

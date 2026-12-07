@@ -1,6 +1,8 @@
+import tempfile
 import unittest
+from pathlib import Path
 
-from md_link_check import check_url, extract_links
+from md_link_check import check_url, collect_links, extract_links, scan
 
 
 class LinkExtractionTest(unittest.TestCase):
@@ -39,6 +41,33 @@ class CheckUrlTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(calls, ["HEAD", "GET"])
         self.assertIn("GET", reason)
+
+
+class CollectAndScanTest(unittest.TestCase):
+    def test_global_dedupe_across_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            a = Path(d) / "a.md"
+            b = Path(d) / "b.md"
+            a.write_text("[x](https://example.com/a)", encoding="utf-8")
+            b.write_text("[y](https://example.com/a) [z](https://example.com/b)", encoding="utf-8")
+            loc = collect_links([a, b])
+            self.assertEqual(len(loc), 2)
+            self.assertEqual(len(loc["https://example.com/a"]), 2)
+
+    def test_parallel_scan_matches_serial(self):
+        from unittest.mock import patch
+
+        def fake(url, timeout, user_agent):
+            return (404, "gone") if url.endswith("/bad") else (200, "ok")
+
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "x.md"
+            f.write_text("[a](https://e.com/ok) [b](https://e.com/bad)", encoding="utf-8")
+            with patch("md_link_check.check_url", side_effect=fake):
+                serial = scan([f])
+                parallel = scan([f], workers=4)
+            self.assertEqual(serial, 1)
+            self.assertEqual(parallel, 1)
 
 
 if __name__ == "__main__":

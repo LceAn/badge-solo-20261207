@@ -16,7 +16,7 @@ pip install md-link-check
 
 ```bash
 python md_link_check.py README.md
-python md_link_check.py --skip-local README.md
+python md_link_check.py --skip-local --workers 8 docs/*.md
 cat README.md | python md_link_check.py -
 ```
 
@@ -27,6 +27,9 @@ cat README.md | python md_link_check.py -
 | `--skip-local` | 跳过 localhost / 127.0.0.1 链接 | 关闭 |
 | `--timeout` | 单个请求的超时秒数 | `8.0` |
 | `--user-agent` | 请求使用的 User-Agent | `md-link-check/0.1` |
+| `--workers` | 并发请求数 | `1` |
+
+同一 URL 在多个文件出现时全局只查一次；`--workers` 大于 1 时用线程池并发请求。
 
 部分站点拒绝 `HEAD` 请求（返回 405/501），工具会自动回退到 `GET` 再判断。
 
@@ -36,7 +39,7 @@ cat README.md | python md_link_check.py -
 
 ```yaml
 - name: Check links
-  run: python md_link_check.py --skip-local README.md
+  run: python md_link_check.py --skip-local --workers 8 docs/*.md
 ```
 
 ## 测试
